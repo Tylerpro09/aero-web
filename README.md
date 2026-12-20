@@ -1,3 +1,2 @@
 # Aero Web
-
-Portal en español de [Aero](https://github.com/Tylerpro09/aero-code) para Windows. Abre `index.html` o sirve esta carpeta como sitio estático. No requiere compilación ni scripts. El estado de seguridad en `index.html` se actualiza manualmente tras revisar la versión correspondiente. Los binarios se gestionan por separado en Aero-Updates.
+Portal oficial de Aero. Sirve la raíz por HTTP o abre https://tylerpro09.github.io/aero-web/. Rutas relativas. Para un dominio propio sustituye la URL canónica en los HTML, sitemap y robots. El estado de seguridad se revisa manualmente en app.js. La lista de paquetes autorizados está vacía por precaución. Nunca incluyas tokens ni datos personales. La imagen muestra el recorte de la prueba de interfaz nativa GDI de Aero 0.1. Las cifras solo se añaden a data/benchmarks.json con mediciones documentadas.

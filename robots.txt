@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://tylerpro09.github.io/aero-web/sitemap.xml
