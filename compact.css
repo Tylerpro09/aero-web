@@ -1,0 +1,53 @@
+#bench{width:100%;max-width:1100px;margin:0 auto;padding:20px;border:1px solid var(--line);background:var(--card);box-shadow:0 6px 24px #10204408;border-radius:18px;font-size:14px;line-height:1.3;font-variant-numeric:tabular-nums;display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+#bench [hidden]{display:none!important}
+#bench .bhead,#bench .btail,#bench .bname,#bench .bfilter{display:flex;align-items:center;gap:10px}
+#bench h2{font-size:22px;letter-spacing:-.035em;line-height:28px;margin:0}
+#bench .bdate,#bench .btail a{margin-left:auto}
+#bench .bdate,#bench .bnote,#bench .bdelta,#bench .empty{color:var(--p);font-size:12px;font-weight:400}
+#bench .blive{color:var(--p);font-size:12px;white-space:nowrap}
+#bench .blive:before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;background:#94a3b8}
+#bench .blive.ok:before{background:#10b981;box-shadow:0 0 0 3px #10b9811c}
+#bench button,#bench select{min-width:0;min-height:0;margin:0;font:inherit;letter-spacing:normal;cursor:pointer;transition:background .18s,color .18s,border-color .18s;transform:none}
+#bench .bfilter>*{height:34px;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:0 10px;font-size:13px}
+#bench .bfilter select{flex:1 1 145px}
+#bench .bfilter button{display:flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap}
+#bench .bfilter button:hover,#bench .bfilter button[aria-expanded=true],#bench .bfilter select:hover{border-color:var(--blue);color:var(--blue)}
+#bench .bfilter svg{height:16px;width:16px}
+#bench table{border-collapse:collapse;width:100%;table-layout:fixed}
+#bench td{padding:0;border:0}
+#bench .bentry{width:100%;height:38px;display:grid;align-items:center;gap:12px;grid-template-columns:180px minmax(0,1fr) 122px 85px 14px;text-align:left;padding:0 9px;background:transparent;border:0;border-radius:8px;color:var(--fg)}
+#bench .bentry:hover,#bench .bentry[aria-expanded=true]{background:var(--bg)}
+#bench .bentry.aero{background:color-mix(in srgb,#2563eb 8%,transparent);color:var(--blue);font-weight:650}
+#bench .bname{white-space:nowrap;font-weight:550}
+#bench .bname img{width:20px;height:20px;object-fit:contain}
+#bench .btrack{position:relative;height:7px;border-radius:8px;background:color-mix(in srgb,var(--p) 12%,transparent)}
+#bench .btrack i{display:block;height:100%;border-radius:inherit;background:#94a3b8;width:0;transition:width 180ms ease}
+#bench .aero i{background:#2563eb}
+#bench .bvalue,#bench .bdelta{text-align:right;white-space:nowrap}
+#bench .bentry:after{content:'⌄';color:var(--p);transition:transform .18s}
+#bench .bentry[aria-expanded=true]:after{transform:rotate(180deg)}
+#bench .bextra{padding:10px;line-height:1.7;background:var(--bg);border-radius:8px;font-size:13px}
+#bench .btail{min-height:20px;justify-content:space-between}
+#bench .btail a{color:var(--blue);font-size:13px;font-weight:650;white-space:nowrap}
+#bench.bwide{position:fixed;inset:0;z-index:1000;margin:auto;width:min(1100px,96vw);height:fit-content;max-height:92dvh;overflow:auto;box-shadow:0 0 0 100vmax #071328a8;overscroll-behavior:contain}
+#bench .btip{position:fixed;z-index:1001;pointer-events:none;background:var(--fg);color:var(--card);padding:12px 16px;border-radius:12px;white-space:pre-line;line-height:1.6;max-width:310px;box-shadow:0 8px 22px #0002;font-size:13px}
+#moreLab{max-width:1100px;margin:16px auto}
+body[data-page=performance] main>h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:780px){
+#bench{padding:14px;gap:9px;font-size:13px}
+#bench .bhead,#bench .btail{flex-wrap:wrap;gap:6px 10px}
+#bench h2{font-size:19px}
+#bench .bdate{width:100%;margin:0}
+#bench .bfilter{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#bench .bfilter>*{width:100%;padding:0 5px}
+#bench .bfilter select:nth-child(3){grid-column:1/-1}
+#bench .bfilter button{font-size:12px;gap:4px}
+#bench .bentry{height:36px;padding:0 4px;grid-template-columns:126px minmax(0,1fr) 86px;gap:7px}
+#bench .bentry:after,#bench .bdelta{display:none}
+#bench .bname{gap:6px}
+#bench .bname img{height:18px;width:18px}
+#bench .bvalue{font-size:12px}
+#bench .btail a{margin:0}
+#bench .btip{display:none}}
+@media(max-width:375px){#bench{padding:11px}#bench .bentry{grid-template-columns:115px minmax(0,1fr) 74px;gap:4px}#bench .bfilter button svg{display:none}#bench .bvalue{font-size:11px}}
+@media(prefers-reduced-motion:reduce){#bench *{transition:none!important}}

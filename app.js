@@ -30,7 +30,59 @@ all('[data-id]').forEach(b=>b.onclick=()=>{i=+b.dataset.id;draw()});$('#star').t
 $('#result').textContent=$('#engine').value+' · '+tabs[i].q+' — '+({Aero:t('Navegador|Browser|Navegador'),Rust:t('Lenguaje de programación|Programming language|Linguagem de programação'),WebView2:t('Motor web|Web engine|Motor web')})[tabs[i].q];
 $('#usage').textContent=t('Pestañas en la demostración|Demo tabs|Abas na demonstração')+' · '+tabs.length+' / 6　★ '+tabs.filter(x=>x.f).length;$('#plus').disabled=tabs.length>=6}
 $('#plus').onclick=()=>{i=tabs.push({q:'Aero'})-1;draw()};$('#star').onclick=()=>{tabs[i].f=!tabs[i].f;draw()};$('#query').onchange=e=>{tabs[i].q=e.target.value;draw()};$('#engine').onchange=draw;$('#tasks').onclick=()=>$('#usage').hidden=!$('#usage').hidden;$('#prefs').onclick=()=>$('#tools').hidden=!$('#tools').hidden;$('#custom').onclick=()=>$('#demo').classList.toggle('night');$('#compact').onclick=()=>$('#demo').classList.toggle('compact');draw()}
-const perf='<section id="bench"><p><a href="/aero-web/metrics/">Aero Metrics · Panel de telemetría ↗</a></p><small>AERO / 02</small><h2>'+t('Más recursos para lo que realmente importa.|More resources for what matters.|Mais recursos para o que importa.')+'</h2><div id="lab" aria-live="polite">'+pending+'</div></section>';
+const perf='<section id="bench" aria-label="'+t('Rendimiento|Performance|Desempenho')+'"></section>'+(page==='performance'?'<details id="moreLab"><summary>'+t('Estadísticas avanzadas del laboratorio|Advanced lab statistics|Estatísticas avançadas do laboratório')+'</summary><div id="lab">'+pending+'</div></details>':'');
+function compactBench(){
+const root=$('#bench'),q=s=>root.querySelector(s),txt=(el,s)=>{if(el.textContent!==s)el.textContent=s},none=t('Sin datos|No data|Sem dados'),lab=t('Laboratorio|Lab|Laboratório'),vol=t('Telemetría voluntaria|Voluntary telemetry|Telemetria voluntária'),names=['Aero','Google Chrome','Microsoft Edge','Mozilla Firefox','Brave','Opera'],logos=['','chrome','edge','firefox','brave','opera'],labels=['RAM','CPU',t('Inicio|Startup|Início'),'GPU',t('Disco|Disk|Disco'),t('Energía|Energy|Energia')],keys=['ram','cpu','start','gpu','disk','energy'],liveKeys=['memory.private','cpu.total'],format=n=>Number.isFinite(n)?n.toLocaleString(lang,{maximumFractionDigits:2}):none;
+const pick=(id,title,values)=>'<select id="'+id+'" aria-label="'+title+'">'+values.map((v,i)=>'<option value="'+i+'">'+v+'</option>').join('')+'</select>',icon=d=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="'+d+'"/></svg>',counts=[1,5,10,20,50,100],days=[7,30,90,0],expand=t('Expandir|Expand|Expandir'),adv=t('Filtros avanzados|More filters|Mais filtros');
+root.innerHTML='<div class="bhead"><h2>'+t('Rendimiento|Performance|Desempenho')+'</h2><span class="blive" role="status">'+t('Conectando…|Connecting…|Conectando…')+'</span><span class="bdate"></span></div>'+
+'<div class="bfilter">'+pick('bcount',t('Pestañas|Tabs|Abas'),counts.map(n=>n+' '+(n===1?t('pestaña|tab|aba'):t('pestañas|tabs|abas'))))+pick('bmetric',t('Métrica|Metric|Métrica'),labels)+pick('bperiod',t('Período|Period|Período'),days.map(n=>n?t('Últimos|Last|Últimos')+' '+n+' '+t('días|days|dias'):t('Todo el historial|All time|Todo o histórico')))+
+'<button id="badjust" aria-controls="badvanced" aria-expanded="false">'+icon('M3 7h5m4 0h9M3 17h10m4 0h4M8 4v6m9 4v6')+adv+'</button><button id="bexpand" aria-expanded="false">'+icon('M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5')+'<span>'+expand+'</span></button></div>'+
+'<div class="bfilter" id="badvanced" hidden>'+pick('bsource',t('Fuente|Source|Fonte'),[lab+' · 7 s',lab+' · 22 s','1080p','4K',vol])+pick('bstat',t('Estadístico|Statistic|Estatística'),[t('Promedio|Mean|Média'),t('Mediana|Median|Mediana'),'P95'])+pick('bunit',t('Unidad|Unit|Unidade'),[t('Unidad original|Original unit|Unidade original'),'GiB / s'])+'</div>'+
+'<table aria-label="'+t('Comparación de navegadores|Browser comparison|Comparação de navegadores')+'"><tbody>'+names.map((n,i)=>'<tr><td><button class="bentry '+(i?'':'aero')+'" aria-controls="bdetail'+i+'" aria-expanded="false"><span class="bname"><img width="20" height="20" alt="" src="'+(i?'https://cdn.jsdelivr.net/gh/alrra/browser-logos@main/src/'+logos[i]+'/'+logos[i]+'_48x48.png':base+'aero.svg')+'">'+n+'</span><span class="btrack"><i></i></span><span class="bvalue empty">'+none+'</span><span class="bdelta"></span></button><div hidden class="bextra" id="bdetail'+i+'"></div></td></tr>').join('')+'</tbody></table>'+
+'<div class="btail"><span class="bnote"></span><a href="'+base+'metrics/">'+t('Ver análisis completo ↗|View full analysis ↗|Ver análise completa ↗')+'</a></div><div class="btip" role="tooltip" hidden></div>';
+let data=[],live=[],history=[],loaded=false,fetching=false,detailFns=[];
+const val=id=>+q('#'+id).value,entries=[...root.querySelectorAll('.bentry')],tip=q('.btip');
+function quant(x){if(!x)return;if(Number.isFinite(x.p95))return x.p95;if(!x.values?.length)return;let a=[...x.values].sort((a,b)=>a-b),k=.95*(a.length-1),j=Math.floor(k);return a[j]+(a[Math.ceil(k)]-a[j])*(k-j)}
+function draw(){
+ tip.hidden=true;
+ let source=val('bsource'),isLive=source===4,k=val('bmetric'),n=counts[val('bcount')],d=days[val('bperiod')],cut=d?Date.now()-d*86400000:0,metric=isLive?liveKeys[k]:keys[k],fixed=!isLive&&k===4,method=['win-short-local','win-v1-local','win-v1-video1080','win-v1-video2160'][source],stat=val('bstat');
+ let pool=isLive?live:[...data,...history],matches=pool.filter(x=>metric&&x.metric===metric&&x.tabs===(fixed?0:n)&&Date.parse(x.date)>=cut&&(isLive?x.n>=10:x.status==='verified'&&x.n>=5&&x.method===(fixed?'directory-v1':method)&&x.saver===(fixed?'na':'default'))).sort((a,b)=>Date.parse(b.date)-Date.parse(a.date));
+ let rows=names.map(name=>matches.find(x=>(x.browser||'Aero')===name)),values=rows.map(x=>stat===2?quant(x):x?.[stat?'median':'mean']),max=Math.max(0,...values.filter(Number.isFinite)),a=values[0],unit=rows.find(Boolean)?.unit||['MiB','%','ms','%','MiB','Wh'][k],div=val('bunit')?(unit==='MiB'?1024:unit==='ms'?1000:1):1;
+ if(div>1)unit=div===1024?'GiB':'s';
+ const amount=v=>Number.isFinite(v)?format(v/div)+' '+unit:none;
+ let origin=isLive?vol:fixed?t('Carpeta instalada · WebView2 aparte|Install folder · WebView2 separate|Pasta instalada · WebView2 separado'):q('#bsource').selectedOptions[0].text;
+ txt(q('.bnote'),origin+(isLive?' · ≤ '+n+' '+t('pestañas|tabs|abas'):'')+' · '+['','Mediana','P95'][stat]+(stat?' · ':'')+'Δ vs. Aero');
+ txt(q('.bdate'),matches.length?t('Última medición|Last measured|Última medição')+' · '+new Date(matches[0].date).toLocaleDateString(lang,{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}):t('Sin mediciones en el período|No measurements in range|Sem medições no período'));
+ q('#bcount').disabled=fixed;
+ entries.forEach((el,i)=>{
+ let x=rows[i],v=values[i],ok=Number.isFinite(v),diff=ok&&a>0&&i?((v-a)/a*100):null,delta=diff==null?'—':(diff>0?'+':'')+format(diff)+' %';
+ let value=el.querySelector('.bvalue'),bar=el.querySelector('i'),width=(ok&&max>0?v/max*100:0).toFixed(4)+'%';
+ if(bar.dataset.w!==width){bar.dataset.w=width;bar.style.width=width}
+ txt(value,amount(v));value.classList.toggle('empty',!ok);txt(el.querySelector('.bdelta'),ok?i?delta:t('Referencia|Reference|Referência'):'');
+ detailFns[i]=()=>!x?names[i]+' · '+none+' · '+origin:[names[i]+' · '+x.version,t('Promedio|Mean|Média')+' '+amount(x.mean),'Mediana '+amount(x.median),'P95 '+amount(quant(x)),t('Muestras|Samples|Amostras')+' '+x.n,new Date(x.date).toLocaleDateString(lang,{timeZone:'UTC'}),origin,...(i?['Δ '+delta]:[]),...(fixed&&!i?['WebView2 · '+amount(pool.find(y=>y.metric==='dependency'&&y.version===x.version&&y.date===x.date&&y.browser==='Aero')?.mean)]:[])].join('\n');
+ let detail=el.nextElementSibling;if(!detail.hidden)txt(detail,detailFns[i]().replaceAll('\n','  ·  '));
+ })
+}
+entries.forEach((el,i)=>{
+ el.onclick=()=>{tip.hidden=true;let detail=el.nextElementSibling;detail.hidden=!detail.hidden;el.setAttribute('aria-expanded',String(!detail.hidden));if(!detail.hidden)txt(detail,detailFns[i]().replaceAll('\n','  ·  '))};
+ let track=el.querySelector('.btrack');track.onmouseenter=e=>{txt(tip,detailFns[i]());tip.hidden=false;tip.style.left=Math.max(8,Math.min(innerWidth-tip.offsetWidth-12,e.clientX+12))+'px';tip.style.top=Math.max(8,Math.min(innerHeight-tip.offsetHeight-12,e.clientY+15))+'px'};track.onmouseleave=()=>tip.hidden=true;
+});
+q('#badjust').onclick=e=>{let b=q('#badvanced');b.hidden=!b.hidden;e.currentTarget.setAttribute('aria-expanded',String(!b.hidden))};
+q('#bexpand').onclick=()=>{let on=root.classList.toggle('bwide');txt(q('#bexpand span'),on?t('Cerrar|Close|Fechar'):expand);q('#bexpand').setAttribute('aria-expanded',String(on));if(on){q('#badvanced').hidden=false;q('#badjust').setAttribute('aria-expanded','true')}else{q('#badvanced').hidden=true;q('#badjust').setAttribute('aria-expanded','false')}};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&root.classList.contains('bwide'))q('#bexpand').click()});
+const get=async url=>{let r=await fetch(url,{cache:'no-cache',signal:AbortSignal.timeout(85000)});if(!r.ok)throw Error();return r.json()};
+root.onchange=async()=>{draw();if(val('bperiod')&&!loaded){try{history=await get(base+'data/benchmark-history.json');loaded=true;draw()}catch{}}};
+async function refresh(){
+ if(fetching)return;fetching=true;
+ let local=get(base+'data/benchmarks.json').then(x=>{if(Array.isArray(x)){data=x;draw()}}).catch(()=>{});
+ let badge=q('.blive');
+ try{let r=await get('https://aero-metrics-tylerpro09.onrender.com/api/v1/metrics/live');if(r.source!=='voluntary'||!Array.isArray(r.rows))throw Error();live=r.rows;badge.classList.add('ok');txt(badge,t('En directo|Live|Ao vivo'));draw()}
+ catch{badge.classList.remove('ok');txt(badge,t('Sin conexión|Offline|Sem conexão'))}
+ await local;fetching=false
+}
+draw();refresh();setInterval(()=>{if(!document.hidden)refresh()},60000);
+if($('#moreLab'))$('#moreLab').ontoggle=function(){if(this.open){this.ontoggle=null;chart()}}
+}
 async function chart(){
 const host=$('#lab'),names=['Aero','Google Chrome','Microsoft Edge','Mozilla Firefox','Brave','Opera'],colors=['#2563EB','#4285F4','#0EA5E9','#FF7139','#FB542B','#FF1B2D'],logos=['','chrome','edge','firefox','brave','opera'],tabs=[1,5,10,20,50,100],labels=['RAM','CPU',t('Inicio|Startup|Início'),'GPU',t('Disco|Disk|Disco'),t('Energía|Energy|Energia')],groups=[['ram','resident','peak','perTab','released'],['cpu','idle','load','navigation','cpuPeak'],['start','ui'],['gpu','vram','gpuShared','decode'],['disk','dependency','profile','cache','read','write'],['energy','power']],units=['MiB','%','ms','%','MiB','Wh'];
 let current=[],history=[],meta,hw;
@@ -89,7 +141,7 @@ const stats='<section><h2>Aero · GitHub</h2><div id="numbers" class="cards"></d
 const verify='<section id="verify"><h2>'+t('Verificar integridad|Verify integrity|Verificar integridade')+'</h2><p>'+t('Compara un archivo local con los hashes publicados. No se sube ni se ejecuta.|Compare a local file to published hashes. Nothing is uploaded or run.|Compare um arquivo com hashes publicados. Nada é enviado ou executado.')+'</p><input type="file" id="file" aria-label="SHA-256"><output id="hash"></output></section>';
 let content={home:hero+warning+features+perf+demo+stats,features:features+demo,performance:perf,help,download:warning+'<section><div id="downloads"></div></section>'+verify+'<section>'+link('help','Guía de instalación →|Installation guide →|Guia de instalação →')+'</section>',news:'<section id="timeline"></section>'+stats,changelog:'<section id="timeline"></section>',releases:'<section id="timeline"></section>'};
 $('main').innerHTML=(page==='home'?'':'<h1>'+t(names[page])+'</h1>')+(content[page]??((page==='security'?warning:'')+'<section>'+policies[page].map(([h,p])=>'<h2>'+t(h)+'</h2><p>'+t(p)+'</p>').join('')+'<div class="row">'+out(code+'/blob/main/LICENSE','MIT')+out(code,'Código|Code|Código')+out(code+'/issues','Soporte|Support|Suporte')+link('privacy')+link('changelog')+'</div></section>'));
-if($('#demo'))play();if($('#lab'))chart();
+if($('#demo'))play();if($('#bench'))compactBench();
 if($('#search')){let norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');$('#search').oninput=$('#category').onchange=()=>{let n=0;for(let d of all('[data-cat]')){let c=$('#category').selectedIndex;d.hidden=!!(c&&+d.dataset.cat!==c)||!norm(d.textContent).includes(norm($('#search').value));if(!d.hidden)n++}$('#empty').hidden=!!n}}
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function animate(){if(reduced)return;let io=new IntersectionObserver(rows=>rows.forEach(({target,isIntersecting})=>{if(!isIntersecting)return;io.unobserve(target);target.animate([{opacity:.3,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:500});if(target.dataset.number){let v=+target.dataset.number,start=performance.now();function tick(now){let f=Math.min(1,(now-start)/500);target.textContent=fmt(Math.round(v*f));if(f<1)requestAnimationFrame(tick)}requestAnimationFrame(tick)}}));all('article,[data-number]').forEach(e=>io.observe(e))}
