@@ -1,0 +1,29 @@
+name: Sincronizar portal
+on:
+  schedule:
+    - cron: '21 */6 * * *'
+  repository_dispatch:
+    types: [aero-release]
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+concurrency: aero-web-data
+jobs:
+  sync:
+    if: github.repository == 'Tylerpro09/aero-web' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: node scripts/sync.mjs
+      - name: Actualizar caché y solicitar despliegue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add data/releases.json data/statistics.json
+          git diff --cached --quiet && exit 0
+          git commit -m 'Sincronizar datos públicos de Aero'
+          git push origin HEAD:main
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
