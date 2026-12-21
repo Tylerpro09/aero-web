@@ -10,6 +10,25 @@ if(lab){
  extra.innerHTML='<b>Comparador · hasta 10 navegadores</b><div id="choices"></div><div class="tools"><label>Protocolo<select id="protocol"></select></label><label>Estadístico<select id="stat"><option value="median">Mediana</option><option value="mean">Media</option><option value="sd">Desviación estándar</option></select></label><label>Gráfico<select id="kind"><option>Barras</option><option>Tabla</option></select></label></div><p>Se muestran solo combinaciones exactas. La instalación se mide por separado de la navegación. Aero requiere WebView2, que se contabiliza como dependencia compartida.</p>';
  $('#stats').before(extra);
 }
+const byChannel=document.createElement('section');
+if(!lab && ['metrics','versions','stability','performance'].includes(p))$('#stats').after(byChannel);
+function compareChannels(data){
+ if(!byChannel.isConnected)return;
+ const series=data.filter(x=>/\+(stable|beta|dev|canary)$/.test(x.version));
+ const metric=$('#metric').value||'update.participant';
+ const tabs=$('#tabs').value,after=$('#after').value,before=$('#before').value;
+ const eligible=series.filter(x=>x.metric===metric&&(!tabs||String(x.tabs)===tabs)&&(!after||x.date>=after)&&(!before||x.date<=before));
+ const ref=eligible.sort((a,b)=>b.date.localeCompare(a.date)||a.tabs-b.tabs)[0];
+ let html='<h2>Comparar canales</h2>';
+ if(!ref){byChannel.innerHTML=html+'<p>Sin grupos suficientes para esta métrica. Se requieren 10 muestras por versión, día y grupo de pestañas.</p>';return}
+ html+='<p>'+escapeText(metric)+' · '+escapeText(ref.date)+' UTC · '+ref.tabs+' pestañas · participación voluntaria</p><table><tr><th>Canal</th><th>Versión</th><th>Muestras</th><th>Media</th><th>P95</th></tr>';
+ for(const k of ['stable','beta','dev','canary']){
+  const matches=eligible.filter(x=>x.tabs===ref.tabs&&x.date===ref.date&&x.version.endsWith('+'+k));
+  if(!matches.length)html+='<tr><td>'+k+'</td><td colspan="4">Sin datos</td></tr>';
+  for(const r of matches)html+='<tr><td>'+k+'</td><td>'+escapeText(r.version.split('+')[0])+'</td><td>'+fmt(r.n)+'</td><td>'+fmt(r.mean)+'</td><td>'+fmt(r.p95)+'</td></tr>';
+ }
+ byChannel.innerHTML=html+'</table>';
+}
 function saveGraph(){
  const svg=$('#plot svg');if(!svg)return;let link=document.createElement('a');
  let xml=new XMLSerializer().serializeToString(svg);
@@ -17,6 +36,7 @@ function saveGraph(){
 }
 let exportSvg=document.createElement('button');exportSvg.textContent='SVG';exportSvg.onclick=saveGraph;$('#csv').after(exportSvg);
 function render(){
+if(!lab)compareChannels(rows);
 const stat=lab?$('#stat').value:'median',selected=lab?[...document.querySelectorAll('#choices input:checked')].map(x=>x.value):[];
 let m=$('#metric').value,t=$('#tabs').value,v=$('#version').value,a=$('#after').value,b=$('#before').value;
 visible=rows.filter(x=>(!lab||(selected.includes(x.browser)&&x.method===$('#protocol').value))&&(!m||m===x.metric)&&(!v||x.version===v)&&(!t||String(x.tabs)===t)&&(!a||!x.date||x.date>=a)&&(!b||!x.date||x.date<=b)).sort((x,y)=>String(y.date).localeCompare(String(x.date)));
@@ -31,7 +51,7 @@ $('#results').innerHTML=r?'<table><tr>'+fields.map(k=>'<th>'+k+'</th>').join('')
 async function refresh(){
 try{let res=await fetch(api+(lab?'benchmarks':'metrics/live'),{cache:'no-store',signal:AbortSignal.timeout(90000)});if(!res.ok)throw Error();let data=await res.json();if(data.source!==(lab?'controlled':'voluntary'))throw Error();
 let group=['memory','cpu','gpu','network','energy','stability'].includes(p)?p+'.':'';
-rows=data.rows.filter(x=>x.metric.startsWith(group));units={'cpu.total':'%','memory.private':'MiB','memory.resident':'MiB'};
+rows=data.rows.filter(x=>x.metric.startsWith(group));units={'update.duration':'ms','cpu.total':'%','memory.private':'MiB','memory.resident':'MiB'};
 if(lab){
  select('#protocol',rows.map(x=>x.method),false);
  if(!$('#choices').children.length){
